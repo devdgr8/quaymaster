@@ -229,9 +229,9 @@ class KubeProvider:
                 self._live_since[name] = new.went_live or picture.at
                 if new.releases and picture.at - self._live_since[name] < 3600:
                     # It went out before we were watching. That does not make it less of a suspect,
-                    # unless it was our own doing, just before this process was restarted.
+                    # unless it was our own rollback, just before this process was restarted.
                     ours = Marker.on(new.workload)
-                    by = ours.id if ours.version == new.version else ""
+                    by = ours.id if ours.version == new.version and "replicaset" in ours.undo else ""
                     changes.append(self._deployed(new, "").model_copy(update={"action": by}))
                 continue
             if new.code != old.code:
