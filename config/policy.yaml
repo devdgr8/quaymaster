@@ -1,0 +1,29 @@
+# What the owners of production allow. Agents cannot read or change this file, and a key that is not
+# known is an error: a typo in a safety rule must not silently switch it off.
+
+# How much may be put at risk
+max_blast_radius: 0.6          # share of user traffic one unattended action may touch
+hands_off: []                  # services nothing may ever touch, e.g. [vault, billing-ledger]
+always_ask: []                 # kinds that always need a person: rollback, scale, restart, set_flag
+freezes: []
+#  - start: 2027-01-24T00:00:00+05:30
+#    end:   2027-01-27T00:00:00+05:30
+#    reason: Republic Day sale
+
+# What a sensible action looks like
+max_scale_factor: 3.0          # at most this many times today's replicas in one step
+connection_ceiling: 0.92       # leave the rest of a database's connections for people
+busy_at: 0.65                  # CPU above which adding replicas makes sense
+release_lookback: 3600         # seconds; older releases are not suspects
+
+# How often
+actions_per_service: 2         # within the window
+actions_per_incident: 4
+actions_per_window: 10         # across everything
+window: 1800
+hold_expires: 900              # an approval request older than this no longer describes reality
+calls_per_incident: 150        # tool calls one agent gets to investigate
+
+# Who
+trusted_agents: []             # may act alone from the first day, e.g. [playbook]
+trust_needed: 0.64             # everyone else earns it: five successes in a row, or nine out of ten

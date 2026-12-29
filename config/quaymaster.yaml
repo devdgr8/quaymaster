@@ -1,0 +1,34 @@
+# Settings for `quaymaster serve`. Paths are relative to this file, and a key that is not known is an
+# error. Before the first start, run `quaymaster check --config quaymaster.yaml`.
+
+kubernetes:
+  namespace: shop               # the namespace to look after
+  lease: quaymaster             # makes sure that only one instance acts
+  log_lines: 0                  # lines to read per service and round; above 0 needs the pods/log right
+  flag_delay: 75                # seconds until a changed ConfigMap reaches the pods
+
+prometheus:
+  url: http://prometheus.monitoring:9090      # a token, if needed, goes into $QUAYMASTER_PROMETHEUS_TOKEN
+  window: 1m                    # what rates are averaged over; at least four scrape intervals
+  objective: "0.5"              # a request slower than this many seconds is a bad one
+  # match: namespace="shop"     # labels every query is limited to
+  # queries:                    # see src/quaymaster/infra/prometheus.py for the names and defaults
+  #   connections: sum by (service) (my_pool_connections{$match})
+
+data: data                      # the telemetry log and the state; must survive a restart
+telemetry_mb: 512               # how much telemetry to keep for replays; the oldest goes first
+policy: policy.yaml
+tokens: tokens.yaml             # made with `quaymaster token NAME ROLE`
+runbooks: ../runbooks
+agent: playbook                 # or claude
+interval: 15                    # seconds between two looks
+slo:
+  objective: 0.999              # share of user requests that must be good
+  short: 300                    # both windows must burn too fast before anyone is paged
+  long: 3600
+  page_at: 14.4
+
+# host: 0.0.0.0                 # where to listen; put TLS in front of it
+# port: 8080
+# public_url: https://quaymaster.example.com   # put into notifications
+# $QUAYMASTER_WEBHOOK holds the address for notifications (Slack, Mattermost, Google Chat, ...)
