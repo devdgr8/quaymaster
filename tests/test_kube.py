@@ -169,6 +169,13 @@ def test_admission_policies_are_asked_before_anything_changes() -> None:
     assert not c.writes
 
 
+def test_a_release_that_was_taken_back_is_no_way_back(platform: Platform) -> None:
+    bad = platform.provider.inventory()["payments"].revisions[0].id
+    platform.provider.apply("act-1", rollback("payments"), epoch=1, expect=platform.version())
+    platform.refresh()
+    assert bad not in [r.id for r in platform.provider.inventory()["payments"].revisions]
+
+
 def test_a_restart_is_not_a_release_to_go_back_to() -> None:
     """``kubectl rollout undo`` after ``rollout restart`` returns to the very same code."""
     c = shop()
@@ -238,6 +245,21 @@ def test_a_release_from_just_before_we_started_is_still_a_suspect() -> None:
     c.time += 7200
     late = KubeProvider(c, "shop", now=lambda: c.time)
     assert late.install(late.fetch()) == []
+
+
+def test_after_a_restart_we_know_what_was_our_own_doing() -> None:
+    def release_seen_by_a_new_process() -> tuple[str, str]:
+        fresh = KubeProvider(c, "shop", now=lambda: c.time)
+        (found,) = [x for x in fresh.install(fresh.fetch()) if x.service == "payments"]
+        return found.detail, found.action
+
+    c = shop()
+    kube = look(c)
+    kube.apply("act-1", scale("payments", 4), epoch=1, expect=kube.inventory()["payments"].version)
+    assert release_seen_by_a_new_process() == ("release v2 (revision 2)", "")  # we did no more than scale it
+    kube.apply("act-2", rollback("payments"), epoch=1, expect=kube.inventory()["payments"].version)
+    c.settle("payments")
+    assert release_seen_by_a_new_process() == ("release v1 (revision 3)", "act-2")
 
 
 def test_bringing_back_an_old_release_counts_as_a_new_change() -> None:

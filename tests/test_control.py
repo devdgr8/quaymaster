@@ -28,9 +28,55 @@ ASK_ME = Policy(always_ask=frozenset(Kind), trusted_agents=frozenset({"playbook"
 def test_every_fault_ends_the_way_a_good_engineer_would_want(name: str, window: int) -> None:
     """Also when every number is an average over the last half or whole minute. Before that was taken
     into account, a crashed cache was given up on and a rush was not recognised."""
-    sc = SCENARIOS[name]
     rig = Rig(seed=7, window=window).calm().break_with(name)
     rig.run(150)
+    assert_ended_well(rig, name)
+
+
+@pytest.mark.parametrize("seed", [7, 8, 9])
+@pytest.mark.parametrize("name", SCENARIOS)
+def test_also_half_a_minute_after_the_installation(name: str, seed: int) -> None:
+    """Nobody knows yet what is normal, and there is no earlier release to go back to. All benchmarks
+    began with some calm minutes. The first run on GitHub did not, and there Quaymaster gave up on a
+    service that failed every second request: "No service shows trouble of its own"."""
+    rig = Rig(seed=seed, window=30).newborn().break_with(name)
+    rig.run(150)
+    assert_ended_well(rig, name)
+
+
+def test_when_the_release_turns_out_to_be_innocent_the_search_goes_on() -> None:
+    """It went out shortly before a rush, so it is rolled back first. That does not help."""
+    rig = Rig(seed=7, window=30).calm()
+    rig.world.deploy("search")
+    rig.run(6)
+    rig.break_with("search-rush")
+    rig.run(150)
+    assert_ended_well(rig, "search-rush")
+    first = rig.records[0]
+    assert (str(first.action), first.state) == ("roll back search", State.UNDONE)
+
+
+def test_a_release_that_was_taken_back_is_not_blamed_again() -> None:
+    rig = Rig(seed=3, window=30).calm().break_with("bad-deploy")
+    rig.run(120)
+    rig.break_with("checkout-rush")
+    rig.run(120)
+    ran = [(str(r.action), r.state) for r in rig.records if r.receipt]
+    assert ran == [("roll back payments", State.KEPT), ("scale payments to 4", State.KEPT)]
+
+
+def test_an_agent_says_so_when_it_has_seen_too_little() -> None:
+    def handover(rig: Rig) -> str:
+        assert rig.run(40, until=lambda: any(i.summary for i in rig.loop.desk.open))
+        return next(i.summary for i in rig.loop.desk.open if i.summary)
+
+    doubt = "I have hardly seen web in calm times, so I may be wrong about what is normal there."
+    assert handover(Rig(window=30).break_with("slow-query")).endswith(doubt)  # in the very first second
+    assert "hardly seen" not in handover(Rig(window=30).calm().break_with("network-delay"))
+
+
+def assert_ended_well(rig: Rig, name: str) -> None:
+    sc = SCENARIOS[name]
     ran = [r for r in rig.records if r.receipt]
     incidents = list(rig.loop.desk.incidents.values())
     # A guess may be wrong. A wrong change that stays in place may not.

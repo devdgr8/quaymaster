@@ -56,9 +56,25 @@ def test_failures_that_come_from_a_callee_are_inherited_not_owned() -> None:
     assert t.score("api", OWN_ERRORS) == 0
 
 
-def test_a_long_incident_never_becomes_the_new_normal() -> None:
+def test_nobody_has_to_watch_first_to_know_that_failing_is_wrong() -> None:
     t = Telemetry(CFG)
-    end = feed(t, 40)
+    feed(t, 3, db_err=0.3, api_err=0.3)
+    assert t.score("db", OWN_ERRORS) > 10
+    assert t.score("api", OWN_ERRORS) == 0
+
+
+@pytest.mark.parametrize(("calm", "db_ms", "unwell"), [(40, 40, True), (9, 40, False), (9, 300, True)])
+def test_the_less_it_has_seen_the_further_a_number_has_to_move(calm: int, db_ms: float, unwell: bool) -> None:
+    t = Telemetry(CFG)
+    end = feed(t, calm)
+    feed(t, 4, end, db_ms=db_ms)
+    assert any(s.metric == OWN_LATENCY and s.score > 0 for s in t.signals("db")) is unwell
+
+
+@pytest.mark.parametrize("calm", [8, 40])  # also if there was hardly any calm to learn from
+def test_a_long_incident_never_becomes_the_new_normal(calm: int) -> None:
+    t = Telemetry(CFG)
+    end = feed(t, calm)
     rng = random.Random(0)
     for i in range(300):
         ts = end + (i + 1) * 5
@@ -126,6 +142,8 @@ def test_a_filling_disk_is_seen_coming_and_a_full_cache_is_not_an_alarm() -> Non
     for i in range(60):
         leak, cache = 0.4 + 0.005 * i, min(0.45, 0.1 + 0.02 * i)
         t.apply(Batch(ts=5.0 * (i + 1), samples=[("a", Metric.MEM, leak), ("b", Metric.MEM, cache)]))
+        if i < 15:  # everything uses more and more memory while it starts
+            assert t.seconds_until_full("a") is None
     left = t.seconds_until_full("a")
     assert left is not None
     assert 250 < left < 350  # 0.305 left at 0.001 per second

@@ -15,6 +15,7 @@ from quaymaster import gate
 from quaymaster.agent import Case
 from quaymaster.policy import Freeze, Policy
 from quaymaster.sim.scenarios import SCENARIOS
+from quaymaster.sim.world import Effect
 from quaymaster.types import Action, Clearance, Kind, Proposal, Verdict
 
 CLEARED, HELD, REFUSED = Verdict.CLEARED, Verdict.HELD, Verdict.REFUSED
@@ -39,7 +40,7 @@ def paged(scenario: str, *, policy: Policy | None = None, seed: int = 0) -> Rig:
 def judge(
     rig: Rig, action: Action, *, agent: str = "playbook", evidence: list[str] | None = None
 ) -> Clearance:
-    incident = next(iter(rig.loop.desk.incidents.values()))
+    incident = rig.loop.desk.open[0]
     if evidence is None:
         evidence = [e.id for e in incident.evidence]
     proposal = Proposal(incident=incident.id, action=action, reason="because", evidence=evidence)
@@ -130,6 +131,18 @@ def test_policy_can_only_be_stricter() -> None:
 def test_a_typo_in_the_policy_is_an_error() -> None:
     with pytest.raises(ValidationError, match="hands_of"):
         Policy.model_validate({"hands_of": ["payments"]})
+
+
+def test_going_back_twice_is_for_a_person_to_decide() -> None:
+    """The release that misbehaved is gone. Whatever is wrong now, going back even further is a guess."""
+    rig = Rig().calm().break_with("bad-deploy")
+    rig.run(80)
+    assert [str(r.action) for r in rig.records] == ["roll back payments"]
+    rig.world.services["payments"].outage = Effect(errors=0.5)
+    assert rig.run(20, until=lambda: bool(rig.loop.desk.open))
+    verdict, why = says(judge(rig, ROLLBACK), "grounds")
+    assert verdict is HELD
+    assert why.startswith("payments was rolled back")
 
 
 def test_someone_already_working_on_it_is_left_alone() -> None:

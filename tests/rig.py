@@ -76,6 +76,12 @@ class Rig:
         assert not self.loop.desk.incidents
         return self
 
+    def newborn(self) -> Rig:
+        """Half a minute after the installation."""
+        self.world.install()
+        self.run(6)
+        return self
+
     def break_with(self, scenario: str) -> Rig:
         SCENARIOS[scenario].inject(self.world, random.Random(self.seed))
         return self
