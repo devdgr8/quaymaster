@@ -1,0 +1,6 @@
+apiVersion: v2
+name: shop
+description: A small shop with a load generator and a Prometheus, made to be broken
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

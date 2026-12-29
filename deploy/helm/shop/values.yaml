@@ -1,0 +1,25 @@
+image: quaymaster-shop:dev
+prometheus: prom/prometheus:v3.5.0
+
+# Every service runs the same image. What its owners allow is written here, as annotations.
+services:
+  web:
+    calls: "checkout:0.4,catalog"
+    allow: {entry-share: "0.7"}
+  search:
+    calls: "catalog"
+    allow: {entry-share: "0.3"}
+  checkout:
+    calls: "payments,inventory"
+  payments:
+    calls: "upi|upi-failover"
+    allow: {kill-switches: "upi-failover", max-replicas: "6"}
+    flags: {upi-failover: "false"}
+  catalog: {}
+  inventory: {}
+
+# Someone else's service. It has no label, so Quaymaster cannot touch it.
+external:
+  upi: {}
+
+load: "web=9,search=4"
