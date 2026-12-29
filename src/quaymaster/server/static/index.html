@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quaymaster bridge</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23a0246f'/%3E%3Cpath d='M16 5c4 4 5 9 5 20H11C11 14 12 9 16 5z' fill='%23fff'/%3E%3C/svg%3E">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="land">
+  <div class="top">
+    <b class="mark"><svg viewBox="0 0 16 24" aria-hidden="true"><path d="M8 0c5 5 6 11 6 24H2C2 11 3 5 8 0z"/></svg>Quaymaster</b>
+    <p id="facts"></p>
+  </div>
+  <h1 id="headline" aria-live="polite">Opening the chart</h1>
+  <p id="subline"></p>
+  <div id="controls"></div>
+</header>
+
+<main class="sea">
+  <svg id="chart" role="group" aria-label="Services by how many calls they are away from the user"></svg>
+  <div id="berths"></div>
+  <aside>
+    <section id="slip" class="paper" aria-label="Clearance"></section>
+    <section id="log" class="paper" aria-label="Ship's log"></section>
+  </aside>
+</main>
+
+<div class="deep">
+  <section id="trust"><h2>Who may act alone</h2><p>An agent earns the right to act without a person, separately for each kind of action. Policy can grant it from the start.</p><div class="scroll"></div></section>
+  <section id="audit"><h2>The audit log</h2><p>Every proposal, verdict, decision and change is an entry in a Merkle tree. This page recomputes the tree itself, so it does not have to trust the server that keeps it.</p><div></div></section>
+  <section id="table"><h2>Every service as a table</h2><div class="scroll"></div></section>
+</div>
+
+<div id="tip" role="status" hidden></div>
+</body>
+</html>

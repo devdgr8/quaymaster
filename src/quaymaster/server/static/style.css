@@ -1,0 +1,171 @@
+/* The colours of a printed sea chart by day, and of a ship's electronic chart at night.
+   Magenta is what chart makers use for notes that are not part of the sea. Here it always means
+   "Quaymaster says so". Red, amber and green only ever mean health. */
+
+@font-face { font-family: B612; font-weight: 400; src: url(fonts/b612-regular.woff2) format("woff2"); font-display: swap }
+@font-face { font-family: B612; font-weight: 700; src: url(fonts/b612-bold.woff2) format("woff2"); font-display: swap }
+@font-face { font-family: B612; font-weight: 400; font-style: italic; src: url(fonts/b612-italic.woff2) format("woff2"); font-display: swap }
+
+:root {
+  color-scheme: light dark;
+  --land: light-dark(#f2dc9b, #3b3118); --tide: light-dark(#bfd49a, #2a3a22);
+  --d1: light-dark(#9fcfe8, #14415c); --d2: light-dark(#bfe0f0, #103348); --d3: light-dark(#d9edf6, #0c2839);
+  --d4: light-dark(#ecf6fa, #091f2d); --deep: light-dark(#f8fcfd, #071824);
+  --line: light-dark(#5a9abd, #2f6c8d); --ink: light-dark(#13212c, #dfe9ee); --soft: light-dark(#43545f, #a3b5bf);
+  --paper: light-dark(#fffdf5, #13222d); --edge: light-dark(#d9cfae, #2b4252);
+  --note: light-dark(#a0246f, #ec93cb); --note-fill: light-dark(#a0246f, #b23a83);
+  --good: #0aac23; --warn: #fbb315; --bad: #dc3c3d;
+  --bad-ink: light-dark(#b3231f, #ff8f8c); --good-ink: light-dark(#006c10, #53c556);
+}
+:root[data-theme=light] { color-scheme: light }
+:root[data-theme=dark] { color-scheme: dark }
+
+* { box-sizing: border-box; min-width: 0 }
+html { height: 100% }
+body { margin: 0; min-height: 100%; background: var(--deep); color: var(--ink); font: 16px/1.5 B612, "Segoe UI", system-ui, sans-serif; overflow-x: clip }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0 }
+ul, ol { list-style: none }
+button, input, select { font: inherit; color: inherit }
+:focus-visible { outline: 3px solid var(--note); outline-offset: 2px }
+[hidden] { display: none !important }
+
+/* ---- land: what a person needs to know first */
+.land { background: var(--land); padding: 14px max(3vw, 16px) 10px }
+.top { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: center; justify-content: space-between }
+.mark { font-size: 17px; display: inline-flex; gap: 9px; align-items: center }
+.mark svg { height: 21px; fill: var(--note-fill) }
+#facts { font-size: 14px; color: var(--soft) }
+h1 { font-size: clamp(26px, 3.3vw, 44px); line-height: 1.12; margin-top: 14px; max-width: 25em; text-wrap: balance }
+#subline { margin-top: 6px; max-width: 120ch; min-height: 1.5em }
+#controls { margin-top: 10px }
+.strip { display: flex; gap: 8px; align-items: center }
+.strip > .scroll { display: flex; gap: 8px; padding: 4px; margin: -4px; scrollbar-width: thin }
+.strip label { flex: none; font-size: 14px }
+.strip.demo select { flex: none }
+button { min-height: 40px; padding: 6px 14px; border: 1.5px solid var(--ink); border-radius: 4px; background: transparent; cursor: pointer; font-size: 15px; flex: none }
+button:hover { background: color-mix(in srgb, var(--ink) 10%, transparent) }
+button.main { background: var(--note-fill); border-color: var(--note-fill); color: #fff }
+button.main:hover { filter: brightness(1.12) }
+button:disabled { opacity: .5; cursor: default }
+button[aria-pressed=true] { background: var(--ink); color: var(--land) }
+button.fault { border-style: dashed }
+button.fault[aria-pressed=true] { border-style: solid }
+select, input[type=password] { min-height: 40px; padding: 6px 10px; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--paper); max-width: 100% }
+input[type=range] { flex: 1; accent-color: var(--note-fill); min-height: 40px; min-width: 80px }
+.replay { flex-wrap: wrap }
+.replay output { font-variant-numeric: tabular-nums; font-size: 14px; flex: none }
+
+/* ---- sea: the chart fills it, papers lie on top */
+.sea { position: relative; display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(350px, 1fr); gap: 0 28px; padding-right: max(3vw, 16px); background: var(--deep); height: clamp(720px, calc(100vh - 176px), 960px) }
+#chart { position: absolute; inset: 0; width: 100%; height: 100% }
+aside { position: relative; height: 100%; padding: 20px 0 28px; display: flex; flex-direction: column; gap: 16px; min-height: 0 }
+#slip { flex: 0 1 auto; overflow-y: auto; min-height: 150px; scrollbar-width: thin }
+#log { flex: 1 1 0; min-height: 170px; display: flex; flex-direction: column }
+.paper { background: var(--paper); border: 1px solid var(--edge); border-radius: 3px; padding: 16px 18px; box-shadow: 0 2px 0 var(--edge) }
+.paper h2 { font-size: 21px; line-height: 1.25 }
+.paper h3 { font-size: 15px; margin-top: 14px }
+.quiet { color: var(--soft); font-size: 14px }
+
+#chart text { fill: var(--ink); font-size: 14px }
+#chart .soft { fill: var(--soft); font-size: 13px }
+#chart .water { font-style: italic }
+#chart .halo { paint-order: stroke; stroke: var(--halo); stroke-width: 4px; stroke-linejoin: round }
+#chart .contour { fill: none; stroke: var(--line); stroke-width: 1 }
+#chart .rose { fill: none; stroke: var(--note); opacity: .2 }
+#chart .lane { fill: none; stroke: var(--line); stroke-width: 1.4 }
+#chart .lane.failing { stroke: var(--bad); stroke-width: 2.5 }
+#chart .lane.blame { stroke: var(--note); stroke-width: 3; stroke-dasharray: 9 7; animation: sail 1s linear infinite }
+#chart .hull { fill: var(--ink); stroke: var(--ink); stroke-width: 1.4 }
+#chart .waiting { fill: transparent }
+#chart .unwell .hull:not(.waiting) { fill: var(--warn) }
+#chart .failing .hull:not(.waiting) { fill: var(--bad); stroke: var(--bad) }
+#chart .silent .hull { fill: transparent; stroke: var(--bad); stroke-dasharray: 3 2.5 }
+#chart .external .hull { stroke-dasharray: 3 2 }
+#chart .failing .state, #chart .silent .state { fill: var(--bad-ink); font-weight: 700; font-style: normal }
+#chart .unwell .state { font-weight: 700; font-style: normal }
+#chart .ring { fill: none; stroke: var(--note); stroke-width: 2.5 }
+#chart .note { fill: var(--note); font-weight: 700 }
+#chart .tag rect { fill: var(--note-fill) }
+#chart .tag text { fill: #fff; font-size: 13px; font-weight: 700 }
+#chart .hit { fill: transparent; cursor: help }
+#chart g[tabindex]:focus-visible { outline: none }
+#chart g[tabindex]:focus-visible .hit { stroke: var(--note); stroke-width: 3 }
+#chart .pier { fill: var(--land); stroke: var(--ink); stroke-width: 1.2 }
+#chart .port { font-size: 16px; font-weight: 700 }
+#chart .axis { stroke: var(--soft); stroke-width: 1 }
+#chart .limit { stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 6 4 }
+#chart .area { fill: var(--ink); opacity: .1 }
+#chart .trace { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round }
+#chart .over { fill: var(--bad-ink); font-weight: 700 }
+#chart .cross { stroke: var(--ink); stroke-width: 1 }
+@keyframes sail { to { stroke-dashoffset: -16 } }
+
+/* ---- the clearance slip */
+.slip-top { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start }
+.stamp { flex: none; border: 3px double currentColor; border-radius: 4px; padding: 3px 10px; font-weight: 700; transform: rotate(-4deg); font-size: 17px }
+.stamp.cleared { color: var(--good-ink) } .stamp.held { color: var(--note) } .stamp.refused { color: var(--bad-ink) }
+.reason { margin-top: 8px }
+.course { display: flex; gap: 4px; margin-top: 14px; font-size: 13px }
+.course li { flex: 1; padding-top: 7px; border-top: 4px solid var(--edge); color: var(--soft) }
+.course .done { border-color: var(--ink); color: var(--ink) }
+.course .now { border-color: var(--note); color: var(--ink); font-weight: 700 }
+.course .good { border-color: var(--good) } .course .off { border-color: var(--bad) }
+.blocks { margin-top: 12px; display: grid; gap: 6px }
+.blocks li { padding-left: 24px; position: relative }
+.checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 2px 10px; margin-top: 8px; font-size: 14px }
+.checks li { padding-left: 22px; position: relative }
+.sign { position: absolute; left: 0; top: .22em; width: 15px; height: 15px }
+details { margin-top: 12px; font-size: 14px }
+summary { cursor: pointer; padding: 6px 0 }
+details dt { font-weight: 700; margin-top: 8px }
+.ask { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; align-items: center }
+.earlier li { font-size: 14px; margin-top: 4px }
+.suspects { margin-top: 10px; display: grid; gap: 10px }
+.suspects p { display: flex; justify-content: space-between; gap: 12px }
+.bar { height: 8px; background: color-mix(in srgb, var(--note) 20%, transparent); border-radius: 4px; margin: 3px 0 }
+.bar i { display: block; height: 100%; background: var(--note-fill); border-radius: 4px }
+.suspects li > span { font-size: 14px; color: var(--soft); display: block; line-height: 1.4 }
+
+#log ol { margin-top: 8px; overflow-y: auto; font-size: 14px; line-height: 1.45; scrollbar-width: thin }
+#log li { display: grid; grid-template-columns: 4.4em minmax(0, 1fr); padding: 5px 0; border-top: 1px solid var(--edge) }
+#log time { font-variant-numeric: tabular-nums; color: var(--soft) }
+
+/* ---- deep water: the records */
+.deep { display: grid; grid-template-columns: 1fr 1fr; gap: 36px 48px; padding: 40px max(3vw, 16px) 64px; border-top: 1px solid var(--line) }
+.deep h2 { font-size: 24px; line-height: 1.2 }
+.deep h2 + p { margin: 6px 0 14px; max-width: 62ch }
+.deep #table { grid-column: 1 / -1 }
+.scroll { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: 15px }
+th { text-align: left; font-weight: 400; color: var(--soft); font-size: 14px }
+th, td { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--edge); white-space: nowrap }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums }
+#table h2 { margin-bottom: 10px }
+.root { font-size: 15px; overflow-wrap: anywhere; margin: 10px 0 }
+#audit output { display: block; margin-top: 12px }
+.pass { color: var(--good-ink); font-weight: 700 } .fail { color: var(--bad-ink); font-weight: 700 }
+
+.colophon { padding: 24px max(3vw, 16px) 48px; border-top: 1px solid var(--line); display: grid; gap: 8px }
+.colophon p { max-width: 80ch }
+a { color: var(--note) }
+
+#tip { position: fixed; z-index: 9; background: var(--paper); border: 1px solid var(--ink); border-radius: 4px; padding: 10px 12px; font-size: 14px; max-width: min(320px, 92vw); pointer-events: none; box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 25%, transparent) }
+#tip b { display: block; font-size: 15px }
+#tip dl { display: grid; grid-template-columns: auto auto; gap: 1px 16px; margin-top: 4px }
+#tip dt { color: var(--soft) } #tip dd { font-variant-numeric: tabular-nums; text-align: right }
+
+@media (max-width: 1060px) {
+  .sea { grid-template-columns: minmax(0, 1fr); padding-right: 0; height: auto }
+  #chart { position: static; grid-area: 1 / 1; height: 660px }
+  #berths { grid-area: 1 / 1; visibility: hidden; pointer-events: none }
+  aside { padding: 20px max(3vw, 16px) 32px; height: auto }
+  #slip { overflow: visible }
+  #log { flex: none } #log ol { max-height: 320px }
+}
+@media (max-width: 760px) {
+  .deep { grid-template-columns: minmax(0, 1fr) }
+  #chart .port { font-size: 14px }
+  button, select, input[type=password], input[type=range] { min-height: 44px }
+  .strip.demo { flex-wrap: wrap }
+}
+@media (prefers-reduced-motion: reduce) { #chart .lane.blame { animation: none } }
