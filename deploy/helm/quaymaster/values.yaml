@@ -1,0 +1,41 @@
+image:
+  repository: quaymaster
+  tag: ""              # the chart's appVersion if empty
+  pullPolicy: IfNotPresent
+
+# The namespace to look after. Quaymaster itself lives in the release's own namespace.
+watch: shop
+
+# The ConfigMaps that hold feature flags it may switch, by name. No other ConfigMap can be written.
+flagConfigMaps: []
+
+# Goes into quaymaster.yaml as it is; config/quaymaster.yaml explains every key.
+settings:
+  prometheus: {url: "http://prometheus.monitoring:9090"}
+  agent: playbook
+
+# What the owners of production allow. config/policy.yaml explains every key.
+policy:
+  max_blast_radius: 0.6
+  hands_off: []
+  trusted_agents: []         # nobody acts alone until they have earned it, or are named here
+
+# A Secret in the release's namespace. `tokens.yaml` is needed (see `quaymaster token`).
+# Optional keys: webhook, prometheus-token, anthropic-api-key.
+secret: quaymaster
+
+storage: {size: 1Gi, className: ""}
+resources:
+  requests: {cpu: 100m, memory: 160Mi}
+  limits: {memory: 512Mi}     # no CPU limit: throttling would slow down a rescue
+
+networkPolicy:
+  enabled: true
+  # Who may open the bridge and send telemetry. Everyone inside the cluster if empty.
+  from: []
+  # Prometheus, the API server, and (if used) the webhook and the Claude API.
+  toPorts: [443, 6443, 9090]
+
+monitoring:
+  serviceMonitor: false       # needs the Prometheus Operator, as do the alerts
+  alerts: false

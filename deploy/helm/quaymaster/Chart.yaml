@@ -1,0 +1,7 @@
+apiVersion: v2
+name: quaymaster
+description: Clearance control for AI agents that touch production
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.30.0-0"   # ValidatingAdmissionPolicy
