@@ -1,0 +1,62 @@
+name: ci
+on:
+  push: {branches: [main]}
+  pull_request:
+
+permissions: {contents: read}
+concurrency: {group: "ci-${{ github.ref }}", cancel-in-progress: true}
+
+# Actions are pinned to commits: a tag can be moved to other code, a commit cannot.
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked --all-extras
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: for f in src/quaymaster/server/static/*.js; do node --check "$f"; done
+      - run: |
+          helm lint deploy/helm/quaymaster deploy/helm/shop
+          helm template q deploy/helm/quaymaster --set monitoring.alerts=true >/dev/null
+
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix: {python: ["3.12", "3.13", "3.14"]}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv run --locked --all-extras --python ${{ matrix.python }} pytest -n auto
+
+  # A few seeds of every fault. Not for the numbers: a change that makes rescues worse fails here.
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: |
+          set -o pipefail
+          uv run --locked bench/chaos.py --seeds 3 --workers 4 --strict --json chaos.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: chaos, path: chaos.json}
+
+  # The real thing: Kubernetes, Prometheus, a shop, and three ways to break it.
+  cluster:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    needs: [lint, test]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: bash e2e/up.sh
+      - run: uv run --locked --all-extras e2e/drill.py locked-doors bad-release killed-halfway
+      - if: failure()
+        run: |
+          kubectl get pods -A
+          kubectl -n quaymaster logs statefulset/quaymaster --tail=200
