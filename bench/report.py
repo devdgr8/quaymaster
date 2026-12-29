@@ -55,6 +55,7 @@ def teams() -> str:
         "reckless, gate": "Reckless agent, gate",
         "playbook, gate, unaware of the lag": "Playbook, gate, not told that numbers lag",
         "playbook, gate": "**Playbook, gate**",
+        "playbook, gate, just installed": "Playbook, gate, half a minute after the installation",
     }
     found = results("chaos")["teams"]
     return table(

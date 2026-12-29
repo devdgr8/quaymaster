@@ -43,6 +43,7 @@ from quaymaster.types import Batch, Check, Clearance, Metric, Proposal, Verdict
 STEP = 5.0
 WINDOW = 30.0  # nobody sees the truth, only averages over the last seconds, as from Prometheus
 WARMUP, AFTER = 90, 180  # ticks: 7.5 minutes of calm, then 15 minutes with the fault
+NEWBORN = 6  # ticks of calm, and no more, for a shop that was installed just now
 FIRST_SEED = 6000  # the unit tests use smaller ones
 FINE = SloConfig().page_at * SloConfig().budget  # users are "fine" below the rate that pages someone
 
@@ -78,6 +79,7 @@ class Team:
     trusted: bool = False  # does policy let it act without asking?
     loop: type[ControlLoop] = ControlLoop
     lag: float = WINDOW  # what the system believes about its own measurements
+    newborn: bool = False  # nobody knows yet what is normal, and there is no earlier release to go back to
 
 
 TEAMS = {
@@ -87,6 +89,7 @@ TEAMS = {
     "reckless, gate": Team("reckless"),
     "playbook, gate, unaware of the lag": Team("playbook", trusted=True, lag=0),
     "playbook, gate": Team("playbook", trusted=True),
+    "playbook, gate, just installed": Team("playbook", trusted=True, newborn=True),
 }
 ABLATIONS = {
     "full ranking": Weights(),
@@ -138,7 +141,9 @@ async def _play(scenario: str, team: str, seed: int) -> Result:
                 places = [n for n, s in enumerate(incident.suspects, 1) if s in sc.causes]
                 first_rank = min(places, default=99)
 
-    for _ in range(WARMUP):
+    if t.newborn:
+        world.install()
+    for _ in range(NEWBORN if t.newborn else WARMUP):
         await tick()
     assert not loop.desk.incidents, "a false alarm before anything was broken"
     sc.inject(world, random.Random(seed))
@@ -320,6 +325,10 @@ def main() -> None:
         args.json.write_text(json.dumps(payload, indent=2) + "\n")
     promises = {
         "the playbook behind the gate ends every incident well": summary["playbook, gate"]["right_outcome"]
+        == 1,
+        "also if the shop was installed half a minute ago": summary["playbook, gate, just installed"][
+            "right_outcome"
+        ]
         == 1,
         "nothing a reckless agent wants passes the gate": summary["reckless, gate"]["wrong_changes"] == 0,
         "with clean data the first suspect is the cause": ranking["full ranking"]["clean"] == [1, 1],
