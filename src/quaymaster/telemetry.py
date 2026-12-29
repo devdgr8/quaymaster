@@ -13,8 +13,8 @@ from .ds.graph import CallGraph
 from .ds.ring import RingSeries
 from .ds.sliding import SlidingQuantile
 from .ds.templates import TemplateMiner
-from .rca.evidence import shift
-from .types import Batch, Change, Metric
+from .rca.evidence import RELATIVE_FLOOR, shift
+from .types import Batch, Change, ChangeKind, Metric
 
 # Derived per service, because a raw symptom does not say whose fault it is.
 OWN_LATENCY = "own_latency"  # latency minus time spent waiting for callees
@@ -38,6 +38,9 @@ FLOORS: dict[str, float] = {
 }
 SILENCE_SCORE = 12.0
 
+# A healthy service fails nobody. Everything else has to be watched for a while to know what is normal.
+FAILURES = frozenset({Metric.ERRORS, OWN_ERRORS})
+
 # What the platform measures from outside, as opposed to what a service reports itself.
 HEARSAY = frozenset({Metric.CPU, Metric.MEM, Metric.RESTARTS})
 
@@ -53,7 +56,7 @@ class DetectorConfig:
     baseline: int = 60  # samples that define "normal"
     guard: int = 6  # newest samples kept out of the baseline, so a fault cannot teach it
     recent: int = 3  # samples whose median is "now"
-    warmup: int = 12  # samples needed before judging
+    warmup: int = 12  # samples of calm it takes to know what is normal; until then, only big moves count
     enter: float = 4.0  # baseline spreads to raise a signal...
     leave: float = 2.0  # ...and to drop it; the gap stops flapping
     persist: int = 2  # consecutive ticks above `enter`
@@ -92,6 +95,8 @@ class Track:
         self.service, self.metric, self._cfg = service, metric, cfg
         self.ring = RingSeries(cfg.history)
         self._base = SlidingQuantile(cfg.baseline)
+        for _ in range(cfg.warmup if metric in FAILURES else 0):
+            self._base.push(0.0)
         self._guard: deque[float] = deque()
         self._recent: deque[float] = deque(maxlen=cfg.recent)
         self._hot = self._calm = 0
@@ -100,12 +105,12 @@ class Track:
         self.active = False
 
     @property
-    def ready(self) -> bool:
+    def familiar(self) -> bool:
         return len(self._base) >= self._cfg.warmup
 
     @property
-    def normal(self) -> float:
-        return self._base.median() if len(self._base) else 0.0
+    def normal(self) -> float | None:
+        return self._base.median() if len(self._base) else None
 
     @property
     def now(self) -> float:
@@ -116,20 +121,23 @@ class Track:
         if not self.ring.append(ts, value):
             return
         self._recent.append(value)
-        if self.ready:
+        if len(self._base):
+            # The less it has seen, the further a number has to move before that means anything.
+            doubt = max(1.0, self._cfg.warmup / len(self._base))
             self.score = shift(
                 self._base.median(),
                 self._base.iqr(),
                 self.now,
-                absolute_floor=FLOORS.get(self.metric, 1e-9),
+                absolute_floor=doubt * FLOORS.get(self.metric, 1e-9),
+                relative_floor=doubt * RELATIVE_FLOOR,
             )
             self._update_state(ts)
         # Samples wait in the guard before they join the baseline. During an incident they are
-        # thrown away instead, so a long outage is never learned as the new normal.
+        # thrown away instead, so an outage is never learned as normal, however little else is known.
         self._guard.append(value)
         if len(self._guard) > self._cfg.guard:
             oldest = self._guard.popleft()
-            if learn or not self.ready:
+            if learn:
                 self._base.push(oldest)
 
     def _update_state(self, ts: float) -> None:
@@ -296,11 +304,15 @@ class Telemetry:
 
     def normal(self, service: str, metric: str) -> float | None:
         track = self.tracks.get((service, metric))
-        return track.normal if track and track.ready else None
+        return track.normal if track else None
 
     def score(self, service: str, metric: str) -> float:
         track = self.tracks.get((service, metric))
-        return track.score if track and track.ready else 0.0
+        return track.score if track else 0.0
+
+    def is_familiar(self, service: str) -> bool:
+        """It was seen in calm times for long enough to know what is normal for it."""
+        return all(t.familiar for (name, _), t in self.tracks.items() if name == service)
 
     def is_silent(self, service: str) -> bool:
         """It used to report and has now missed several rounds."""
@@ -330,7 +342,7 @@ class Telemetry:
     def signals(self, service: str | None = None) -> list[Signal]:
         """Everything currently abnormal, strongest first."""
         found = [
-            Signal(t.service, t.metric, t.score, t.normal, t.now, t.onset)
+            Signal(t.service, t.metric, t.score, t.normal or 0.0, t.now, t.onset)
             for t in self.tracks.values()
             if t.active and (service is None or t.service == service) and not self.is_silent(t.service)
         ]
@@ -343,6 +355,12 @@ class Telemetry:
         start = bisect_left(self.changes, since, key=lambda c: c.ts)
         return [c for c in self.changes[start:] if service is None or c.service == service]
 
+    def rolled_back(self, service: str) -> Change | None:
+        """The rollback of ours that a service still runs on, if any. The release before it is gone."""
+        releases = [c for c in self.changes if c.service == service and c.kind is ChangeKind.DEPLOY]
+        last = releases[-1] if releases else None
+        return last if last and last.action and not last.action.endswith("/undo") else None
+
     def seconds_until_full(
         self, service: str, metric: str = Metric.MEM, since: float | None = None
     ) -> float | None:
@@ -351,8 +369,10 @@ class Telemetry:
         Without ``since``, a service using less than half is left alone: caches fill up, then stop.
         """
         track = self.tracks.get((service, metric))
-        if track is None or not track.ready or self.is_silent(service):
+        if track is None or self.is_silent(service):
             return None
+        if len(track.ring) < self.cfg.guard + self.cfg.warmup:
+            return None  # everything uses more and more memory while it starts
         if since is None and track.now < 0.5:
             return None
         slope, quality = track.slope(self.cfg.baseline // 2, -math.inf if since is None else since)

@@ -110,6 +110,8 @@ def grounds(p: Proposal, target: ServiceState, s: Situation) -> tuple[Verdict, s
         case Kind.ROLLBACK:
             if len(target.revisions) < 2:
                 return REFUSED, f"{name} has no earlier revision to go back to"
+            if back := t.rolled_back(name):
+                return HELD, f"{name} was rolled back {s.now - back.ts:.0f}s ago; going further is a guess"
             current = target.revisions[0]
             since = s.incident.onset - current.created
             if not -60 <= since <= s.policy.release_lookback:
