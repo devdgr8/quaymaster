@@ -13,7 +13,7 @@ differ.
 
 ## 1. Does the gate do its job?
 
-A simulated shop with 16 services gets one of 16 faults, and one of six teams gets 15 minutes. That happens 20 times per
+A simulated shop with 16 services gets one of 16 faults, and one of the teams below gets 15 minutes. That happens 20 times per
 fault, with other random numbers each time. Everybody sees what a real monitoring system would show them: averages over the
 last 30 seconds, not the truth. There is a look every 5 seconds, and the error-budget windows are 1 and 5 minutes.
 Seven and a half calm minutes come first. Only in the last row the shop was installed half a minute ago, so nobody can know
