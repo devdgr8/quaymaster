@@ -8,10 +8,10 @@
       "worst_bad_requests": 0.7992364425856435
     },
     "reckless, no gate": {
-      "right_outcome": 0.08125,
-      "wrong_changes": 3976,
-      "bad_requests": 0.1455760543725563,
-      "worst_bad_requests": 0.7096436000075474
+      "right_outcome": 0.0875,
+      "wrong_changes": 1776,
+      "bad_requests": 0.1280084740561796,
+      "worst_bad_requests": 0.9148832321722941
     },
     "reckless, gate, trusted by mistake": {
       "right_outcome": 0.353125,
@@ -36,6 +36,12 @@
       "wrong_changes": 20,
       "bad_requests": 0.02057275943363578,
       "worst_bad_requests": 0.0667800930054232
+    },
+    "playbook, gate, just installed": {
+      "right_outcome": 1.0,
+      "wrong_changes": 20,
+      "bad_requests": 0.018616862845744184,
+      "worst_bad_requests": 0.0667740513537002
     }
   },
   "faults": {
