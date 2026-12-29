@@ -23,8 +23,8 @@ segments, checksums, a sparse index, recovery after a torn write, and group comm
 * A failed flush is final. After a failed `fsync`, Linux may mark the unwritten pages as clean, and trying
   again then reports success for data that is gone. The log refuses all further writes until it is reopened
   and re-read. (PostgreSQL learned this in 2018.)
-* The price: one disk. If the volume is lost, so are the baselines, and Quaymaster holds back until it has
-  learned them again.
+* The price: one disk. If the volume is lost, so are the baselines, and for a few minutes only failures and
+  big changes count.
 
 ## When to revisit
 
