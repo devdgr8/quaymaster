@@ -44,9 +44,9 @@ Open the address it prints. You are looking at a simulated shop with 16 services
 <!-- measured: headline -->
 |  | Quaymaster | For comparison |
 | --- | --- | --- |
-| Incidents that end the way a good engineer would want (320 simulated, 16 kinds) | **100%** | 25% if nobody acts, 8% without the gate |
+| Incidents that end the way a good engineer would want (320 simulated, 16 kinds) | **100%** | 25% if nobody acts, 9% without the gate |
 | User requests that fail during those incidents | **2.1%** | 18.9% if nobody acts |
-| Wrong changes by an agent that proposes anything at all | **0** with the gate | 3,976 without it |
+| Wrong changes by an agent that proposes anything at all | **0** with the gate | 1,776 without it |
 | First suspect is the true cause (250 recorded faults in two systems it was never tuned on, [RCAEval](https://github.com/phamquiluan/RCAEval)) | **89%** | 70% for BARO (FSE'24) |
 | Broken release on a real Kubernetes cluster: noticed, and the fix proven ([fast settings](docs/BENCHMARKS.md#3-does-it-work-on-a-real-cluster)) | **36 s**, **95 s** |  |
 | One round of decisions for 1,000 services, p99, on one core | **106 ms** | every 15 s |
