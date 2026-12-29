@@ -44,11 +44,11 @@ class SimProvider:
         try:
             match action.kind:
                 case Kind.ROLLBACK:
-                    if len(s.revisions) < 2:
+                    if len(s.releases) < 2:
                         raise ProviderError(f"{s.name} has no earlier revision")
-                    before = s.revisions[0].id
-                    world.rollback(s.name, s.revisions[1].id)
-                    undo: dict[str, object] = {"revision": before}
+                    current, earlier = s.releases[:2]
+                    world.rollback(s.name, earlier.id)
+                    undo: dict[str, object] = {"revision": current.id}
                 case Kind.SCALE:
                     undo = {"replicas": s.replicas}
                     world.scale(s.name, action.replicas or 0)

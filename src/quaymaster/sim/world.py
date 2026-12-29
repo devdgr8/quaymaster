@@ -80,6 +80,7 @@ class Service:
     mem_base: float = 0.45
     # ---- changes while running
     revisions: list[Revision] = field(default_factory=list)
+    born: dict[str, float] = field(default_factory=dict)  # revision id -> when it was first released
     effects: dict[str, Effect] = field(default_factory=dict)  # revision id -> what it does
     flag_effects: dict[tuple[str, bool], Effect] = field(default_factory=dict)
     outage: Effect | None = None  # belongs to neither a version nor a flag
@@ -92,6 +93,12 @@ class Service:
     booting: list[tuple[float, int]] = field(default_factory=list)
     generation: int = 1
     marker: Marker | None = None
+
+    @property
+    def releases(self) -> list[Revision]:
+        """The current one, and those from before it. One that was taken back is no way back."""
+        current = self.revisions[0]
+        return [r for r in self.revisions if r is current or self.born[r.id] < self.born[current.id]]
 
 
 @dataclass(slots=True)
@@ -134,12 +141,20 @@ class World:
         for s in services:
             s.mem = s.mem_base
             s.revisions = [Revision(self._next_revision(), start - 86400.0 * (i + 1)) for i in range(2)]
+            s.born = {r.id: r.created for r in s.revisions}
 
     def _next_revision(self) -> str:
         self._counter += 1
         return f"v{self._counter}"
 
     # ------------------------------------------------------------------ things that happen to it
+
+    def install(self) -> None:
+        """As if everything had just been installed: each service is on its very first release."""
+        for s in self.services.values():
+            if not s.external:
+                s.revisions = [replace(s.revisions[0], created=self.now)]
+                self._note(s.name, ChangeKind.DEPLOY, f"release {s.revisions[0].id}", "")
 
     def _note(self, service: str, kind: ChangeKind, detail: str, was: str, flag: str | None = None) -> None:
         change = Change(
@@ -153,6 +168,7 @@ class World:
         revision = Revision(self._next_revision(), self.now, reversible)
         s.rollout = (s.revisions[0].id, self.now)
         s.revisions.insert(0, revision)
+        s.born[revision.id] = self.now
         if effect:
             s.effects[revision.id] = effect
         self._note(name, ChangeKind.DEPLOY, f"release {revision.id}", s.rollout[0])
@@ -371,7 +387,7 @@ class World:
                 replicas=s.replicas,
                 ready=self._ready(s),
                 version=str(s.generation),
-                revisions=tuple(s.revisions[:5]),
+                revisions=tuple(s.releases[:5]),
                 entry_share=s.importance,
                 external=s.external,
                 stateful=s.stateful,
