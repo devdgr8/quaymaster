@@ -1,0 +1,16 @@
+# Faster than production, so that a drill takes a minute and not ten.
+image: {tag: dev}
+watch: shop
+flagConfigMaps: [payments-flags]
+settings:
+  prometheus:
+    url: http://prometheus.shop:9090
+    window: 30s
+    queries:   # the kubelet measures CPU only every 10 to 15 seconds
+      cores: sum by (pod) (rate(container_cpu_usage_seconds_total{$match,container!=""}[1m]))
+  interval: 5
+  slo: {objective: 0.999, short: 60, long: 180, page_at: 14.4}
+policy:
+  max_blast_radius: 0.6
+  trusted_agents: [playbook]
+  window: 300   # half an hour by default; here one drill must not use up the allowance of the next
