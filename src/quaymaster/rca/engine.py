@@ -19,7 +19,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 
 from ..telemetry import COST, FLOORS, MARGIN, OWN_ERRORS, OWN_LATENCY, SILENT, Telemetry
-from ..types import Change, Metric
+from ..types import Change, ChangeKind, Metric
 from .evidence import combine
 
 # What a service does by itself. Load is left out: more or less traffic is someone else's doing.
@@ -153,9 +153,12 @@ def rank(
 
 
 def _suspicious_change(t: Telemetry, service: str, onset: float, lookback: float) -> Change | None:
-    """The last change by a person or pipeline before the trouble began. Our own do not count."""
+    """The last change by a person or pipeline before the trouble began. Our own do not count, and
+    neither does a release that we have taken back since."""
     slack = 4 * t.cfg.interval  # onset is estimated from smoothed samples and runs a little late
     found = [c for c in t.recent_changes(onset - lookback, service) if c.ts <= onset + slack and not c.action]
+    if found and (back := t.rolled_back(service)):
+        found = [c for c in found if c.kind is not ChangeKind.DEPLOY or c.ts > back.ts]
     return found[-1] if found else None
 
 
