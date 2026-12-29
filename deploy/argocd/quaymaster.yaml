@@ -1,0 +1,23 @@
+# Quaymaster itself, looked after by ArgoCD like everything else.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: quaymaster
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/YOU/quaymaster      # <- your fork
+    path: deploy/helm/quaymaster
+    targetRevision: main
+    helm:
+      valuesObject:
+        watch: shop
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: quaymaster
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true        # nobody but Git changes Quaymaster
+    syncOptions: [CreateNamespace=true]

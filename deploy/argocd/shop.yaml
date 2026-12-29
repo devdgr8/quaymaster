@@ -1,0 +1,29 @@
+# A guarded application. Two settings differ from what you may be used to, and both matter.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: shop
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/YOU/quaymaster      # <- your fork
+    path: deploy/helm/shop
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: shop
+  syncPolicy:
+    automated:
+      prune: true
+      # Off. With self-heal on, ArgoCD would bring the bad release back within seconds of its rollback:
+      # two controllers, each convinced that it is right. A new commit is still deployed at once, so the
+      # way to make a rescue permanent is the usual one: revert the commit. Until then ArgoCD shows the
+      # application as OutOfSync, which is exactly what it is.
+      selfHeal: false
+    syncOptions: [CreateNamespace=true, RespectIgnoreDifferences=true]
+  # The number of replicas belongs to whoever scales during an incident, or to an autoscaler.
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers: [/spec/replicas]
