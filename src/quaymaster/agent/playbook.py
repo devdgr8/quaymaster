@@ -71,11 +71,17 @@ class Playbook:
                 kind=Kind.SET_FLAG, service=s.service, flag=change.flag, enabled=change.was == "on"
             )
             yield action, f"trouble began right after {change.detail}", [*cited, case.cite_change(change)]
+        innocent = "nothing was released"
         if change and change.kind is ChangeKind.DEPLOY:
             action = Action(kind=Kind.ROLLBACK, service=s.service)
-            yield action, f"trouble began right after {change.detail}", [*cited, case.cite_change(change)]
-            if not t.is_silent(s.service):
-                return  # restarting or scaling a broken release only hides it
+            if len(state.revisions) < 2:
+                innocent = "there is no earlier release"
+            elif action in case.tried():
+                innocent = "going back did not help"
+            else:
+                yield action, f"trouble began right after {change.detail}", [*cited, case.cite_change(change)]
+                if not t.is_silent(s.service):
+                    return  # restarting or scaling a broken release only hides it
         if t.is_silent(s.service):
             yield Action(kind=Kind.RESTART, service=s.service), "it has stopped responding", cited
             return
@@ -92,7 +98,7 @@ class Playbook:
             wanted = min(max(wanted, state.replicas + 1), state.max_replicas)
             if wanted > state.replicas:
                 action = Action(kind=Kind.SCALE, service=s.service, replicas=wanted)
-                yield action, f"it is at {cpu:.0%} of its CPU and nothing was released", cited
+                yield action, f"it is at {cpu:.0%} of its CPU and {innocent}", cited
 
     @staticmethod
     def _give_back_connections(case: Case, datastore: str, cited: list[str]) -> Iterator[Option]:
@@ -114,12 +120,17 @@ def _summary(case: Case, suspects: list[Suspect]) -> str:
     tried = [
         f"{r.action} ({r.state}: {r.note})" if r.note else f"{r.action} ({r.state})" for r in case.attempts()
     ]
-    before = f"Already tried: {', '.join(tried)}. " if tried else ""
-    if not suspects:
-        return f"{before}No service shows trouble of its own. Look at what they share, such as the network."
-    first = suspects[0]
-    text = f"{before}Most likely {first.service}: {'; '.join(first.reasons)}. "
-    text += "Nothing else I am allowed to do fits." if tried else "No action I am allowed to take fits."
+    text = f"Already tried: {', '.join(tried)}. " if tried else ""
+    if suspects:
+        first = suspects[0]
+        text += f"Most likely {first.service}: {'; '.join(first.reasons)}. "
+        text += "Nothing else I am allowed to do fits." if tried else "No action I am allowed to take fits."
+    else:
+        text += "No service shows trouble of its own. Look at what they share, such as the network."
     if len(suspects) > 1:
         text += f" Also look at {', '.join(s.service for s in suspects[1:])}."
+    strangers = [s for s in sorted(case.incident.services) if not case.raw().telemetry.is_familiar(s)]
+    if strangers:
+        names = ", ".join(strangers[:3]) + (f" and {len(strangers) - 3} more" if len(strangers) > 3 else "")
+        text += f" I have hardly seen {names} in calm times, so I may be wrong about what is normal there."
     return text

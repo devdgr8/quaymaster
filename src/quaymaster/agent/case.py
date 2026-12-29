@@ -118,6 +118,8 @@ class Case:
         }
         if t.is_silent(service):
             report["silent"] = "it has stopped reporting"
+        if not t.is_familiar(service):
+            report["careful"] = "hardly seen in calm times: its normal values are a first impression"
         left = t.seconds_until_full(service)
         if left is not None:
             text = f"memory of {service} will be full in about {left / 60:.0f} min"
