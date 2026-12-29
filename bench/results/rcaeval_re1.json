@@ -1,0 +1,237 @@
+{
+  "cases": 375,
+  "systems": {
+    "OB": {
+      "cases": 125,
+      "candidates": 13.0,
+      "chance": {
+        "ac1": 0.077,
+        "ac3": 0.2309,
+        "ac5": 0.3849,
+        "avg5": 0.2309
+      },
+      "prior": {
+        "ac1": 0.2,
+        "ac3": 0.6,
+        "ac5": 1.0,
+        "avg5": 0.6
+      },
+      "maxdev": {
+        "ac1": 0.616,
+        "ac3": 0.912,
+        "ac5": 0.984,
+        "avg5": 0.8528
+      },
+      "baro": {
+        "ac1": 0.72,
+        "ac3": 0.928,
+        "ac5": 0.984,
+        "avg5": 0.8912
+      },
+      "quaymaster": {
+        "ac1": 0.904,
+        "ac3": 0.968,
+        "ac5": 1.0,
+        "avg5": 0.9664
+      }
+    },
+    "SS": {
+      "cases": 125,
+      "candidates": 11.0,
+      "chance": {
+        "ac1": 0.0909,
+        "ac3": 0.2727,
+        "ac5": 0.4545,
+        "avg5": 0.2727
+      },
+      "prior": {
+        "ac1": 0.2,
+        "ac3": 0.6,
+        "ac5": 1.0,
+        "avg5": 0.6
+      },
+      "maxdev": {
+        "ac1": 0.84,
+        "ac3": 0.976,
+        "ac5": 1.0,
+        "avg5": 0.9504
+      },
+      "baro": {
+        "ac1": 0.848,
+        "ac3": 0.992,
+        "ac5": 1.0,
+        "avg5": 0.96
+      },
+      "quaymaster": {
+        "ac1": 0.944,
+        "ac3": 0.992,
+        "ac5": 1.0,
+        "avg5": 0.9792
+      }
+    },
+    "TT": {
+      "cases": 125,
+      "candidates": 64.0,
+      "chance": {
+        "ac1": 0.0156,
+        "ac3": 0.0469,
+        "ac5": 0.0781,
+        "avg5": 0.0469
+      },
+      "prior": {
+        "ac1": 0.2,
+        "ac3": 0.6,
+        "ac5": 1.0,
+        "avg5": 0.6
+      },
+      "maxdev": {
+        "ac1": 0.568,
+        "ac3": 0.848,
+        "ac5": 0.92,
+        "avg5": 0.7936
+      },
+      "baro": {
+        "ac1": 0.552,
+        "ac3": 0.808,
+        "ac5": 0.904,
+        "avg5": 0.776
+      },
+      "quaymaster": {
+        "ac1": 0.84,
+        "ac3": 0.984,
+        "ac5": 0.992,
+        "avg5": 0.9552
+      }
+    }
+  },
+  "by_fault": {
+    "OB": {
+      "cpu": {
+        "chance": 0.2315,
+        "prior": 0.6,
+        "maxdev": 0.928,
+        "baro": 0.976,
+        "quaymaster": 1.0
+      },
+      "delay": {
+        "chance": 0.2308,
+        "prior": 0.6,
+        "maxdev": 0.824,
+        "baro": 0.92,
+        "quaymaster": 0.984
+      },
+      "disk": {
+        "chance": 0.2308,
+        "prior": 0.6,
+        "maxdev": 0.96,
+        "baro": 0.936,
+        "quaymaster": 1.0
+      },
+      "loss": {
+        "chance": 0.2308,
+        "prior": 0.6,
+        "maxdev": 0.64,
+        "baro": 0.648,
+        "quaymaster": 0.848
+      },
+      "mem": {
+        "chance": 0.2308,
+        "prior": 0.6,
+        "maxdev": 0.912,
+        "baro": 0.976,
+        "quaymaster": 1.0
+      }
+    },
+    "SS": {
+      "cpu": {
+        "chance": 0.2727,
+        "prior": 0.6,
+        "maxdev": 0.992,
+        "baro": 0.984,
+        "quaymaster": 1.0
+      },
+      "delay": {
+        "chance": 0.2727,
+        "prior": 0.6,
+        "maxdev": 0.912,
+        "baro": 0.984,
+        "quaymaster": 0.992
+      },
+      "disk": {
+        "chance": 0.2727,
+        "prior": 0.6,
+        "maxdev": 0.984,
+        "baro": 0.96,
+        "quaymaster": 1.0
+      },
+      "loss": {
+        "chance": 0.2727,
+        "prior": 0.6,
+        "maxdev": 0.888,
+        "baro": 0.888,
+        "quaymaster": 0.904
+      },
+      "mem": {
+        "chance": 0.2727,
+        "prior": 0.6,
+        "maxdev": 0.976,
+        "baro": 0.984,
+        "quaymaster": 1.0
+      }
+    },
+    "TT": {
+      "cpu": {
+        "chance": 0.0469,
+        "prior": 0.6,
+        "maxdev": 0.84,
+        "baro": 0.864,
+        "quaymaster": 1.0
+      },
+      "delay": {
+        "chance": 0.0469,
+        "prior": 0.6,
+        "maxdev": 0.656,
+        "baro": 0.568,
+        "quaymaster": 0.848
+      },
+      "disk": {
+        "chance": 0.0469,
+        "prior": 0.6,
+        "maxdev": 0.904,
+        "baro": 0.888,
+        "quaymaster": 1.0
+      },
+      "loss": {
+        "chance": 0.0469,
+        "prior": 0.6,
+        "maxdev": 0.584,
+        "baro": 0.632,
+        "quaymaster": 0.928
+      },
+      "mem": {
+        "chance": 0.0469,
+        "prior": 0.6,
+        "maxdev": 0.984,
+        "baro": 0.928,
+        "quaymaster": 1.0
+      }
+    }
+  },
+  "held_out": {
+    "cases": 250,
+    "ac1": {
+      "lead": 0.192,
+      "ci95": [
+        0.144,
+        0.244
+      ]
+    },
+    "avg5": {
+      "lead": 0.0992,
+      "ci95": [
+        0.0728,
+        0.128
+      ]
+    }
+  }
+}

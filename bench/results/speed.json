@@ -1,0 +1,110 @@
+{
+ "machine": "Darwin arm64, 8 cores, Python 3.12.16",
+ "rounds": [
+  {
+   "services": 10,
+   "calls": 9,
+   "round_p50_ms": 0.255375518463552,
+   "round_p99_ms": 0.30133844236843293,
+   "rank_ms": 0.15041697770357132,
+   "blast_radius_ms": 0.013750046491622925,
+   "memory_mb": 96.59375,
+   "found": true
+  },
+  {
+   "services": 100,
+   "calls": 230,
+   "round_p50_ms": 2.922895539086312,
+   "round_p99_ms": 3.0054723646026105,
+   "rank_ms": 2.1609580144286156,
+   "blast_radius_ms": 0.13683398719877005,
+   "memory_mb": 102.25,
+   "found": true
+  },
+  {
+   "services": 1000,
+   "calls": 2481,
+   "round_p50_ms": 76.55039650853723,
+   "round_p99_ms": 105.79629300395027,
+   "rank_ms": 112.65841603744775,
+   "blast_radius_ms": 1.4126250753179193,
+   "memory_mb": 250.46875,
+   "found": true
+  }
+ ],
+ "flush_each_per_s": 340.6666666666667,
+ "ingest": [
+  {
+   "senders": 1,
+   "batches_per_s": 235.76742203846226,
+   "points_per_s": 23576.742203846225,
+   "p50_ms": 4.038146056700498,
+   "p99_ms": 6.332961305743078,
+   "batches_per_flush": 1.0
+  },
+  {
+   "senders": 16,
+   "batches_per_s": 2285.0676868638357,
+   "points_per_s": 228506.76868638358,
+   "p50_ms": 6.0015624621883035,
+   "p99_ms": 48.65117744542658,
+   "batches_per_flush": 8.0
+  },
+  {
+   "senders": 64,
+   "batches_per_s": 3122.2162671962155,
+   "points_per_s": 312221.62671962153,
+   "p50_ms": 11.999875074252486,
+   "p99_ms": 175.70563738700002,
+   "batches_per_flush": 31.7027027027027
+  }
+ ],
+ "structures": [
+  {
+   "what": "three quantiles of a moving window",
+   "size": "240 values",
+   "instead_of": "sorting it every time",
+   "plain_us": 11.16856251610443,
+   "ours_us": 0.8582709706388414,
+   "times": 13.012862951418798
+  },
+  {
+   "what": "prove that an entry is in the audit log",
+   "size": "100,000 entries",
+   "instead_of": "replaying a hash chain",
+   "plain_us": 34953.33401951939,
+   "ours_us": 5.405331961810589,
+   "times": 6466.454653751053,
+   "proof_hashes": 17
+  },
+  {
+   "what": "search runbooks and past incidents",
+   "size": "5,000 texts",
+   "instead_of": "reading them all",
+   "plain_us": 72355.45897856355,
+   "ours_us": 107.38687531556934,
+   "times": 673.7830741972729
+  },
+  {
+   "what": "find a record in the telemetry log",
+   "size": "40 MB on disk",
+   "instead_of": "reading from the start",
+   "plain_us": 38425.708073191345,
+   "ours_us": 15.096249990165234,
+   "times": 2545.381011723082
+  },
+  {
+   "what": "recognise the pattern of a log line",
+   "size": "724 patterns",
+   "instead_of": "comparing with every pattern",
+   "plain_us": 468.83333940058947,
+   "ours_us": 21.081624960061163,
+   "times": 22.238956450880213
+  }
+ ],
+ "sketch": {
+  "values": 1000000,
+  "buckets": 434,
+  "worst_error": 0.009706610228234602
+ }
+}

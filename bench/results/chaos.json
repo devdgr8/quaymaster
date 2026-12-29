@@ -1,0 +1,261 @@
+{
+  "incidents_per_team": 320,
+  "teams": {
+    "nobody": {
+      "right_outcome": 0.25,
+      "wrong_changes": 0,
+      "bad_requests": 0.1890446222210718,
+      "worst_bad_requests": 0.7992364425856435
+    },
+    "reckless, no gate": {
+      "right_outcome": 0.08125,
+      "wrong_changes": 3976,
+      "bad_requests": 0.1455760543725563,
+      "worst_bad_requests": 0.7096436000075474
+    },
+    "reckless, gate, trusted by mistake": {
+      "right_outcome": 0.353125,
+      "wrong_changes": 22,
+      "bad_requests": 0.17546748690762934,
+      "worst_bad_requests": 0.7984286713520027
+    },
+    "reckless, gate": {
+      "right_outcome": 0.25,
+      "wrong_changes": 0,
+      "bad_requests": 0.1890446222210718,
+      "worst_bad_requests": 0.7992364425856435
+    },
+    "playbook, gate, unaware of the lag": {
+      "right_outcome": 0.809375,
+      "wrong_changes": 20,
+      "bad_requests": 0.09457382659011315,
+      "worst_bad_requests": 0.5738651115804713
+    },
+    "playbook, gate": {
+      "right_outcome": 1.0,
+      "wrong_changes": 20,
+      "bad_requests": 0.02057275943363578,
+      "worst_bad_requests": 0.0667800930054232
+    }
+  },
+  "faults": {
+    "bad-deploy": {
+      "right_outcome": 1.0,
+      "wrong_changes": 0,
+      "median_seconds_to_detect": 32.5,
+      "median_seconds_until_users_are_fine": 65.0,
+      "bad_requests": 0.0026470973267352037,
+      "bad_requests_if_nobody_acts": 0.04454237574908796
+    },
+    "slow-query": {
+      "right_outcome": 1.0,
+      "wrong_changes": 0,
+      "median_seconds_to_detect": 35.0,
+      "median_seconds_until_users_are_fine": 75.0,
+      "bad_requests": 0.019726074923346385,
+      "bad_requests_if_nobody_acts": 0.40488615912515585
+    },
+    "leaky-release": {
+      "right_outcome": 1.0,
+      "wrong_changes": 0,
+      "median_seconds_to_detect": 100.0,
+      "median_seconds_until_users_are_fine": 0.0,
+      "bad_requests": 0.0003247158076553683,
+      "bad_requests_if_nobody_acts": 0.02162488783463876
+    },
+    "search-rush": {
+      "right_outcome": 1.0,
+      "wrong_changes": 0,
+      "median_seconds_to_detect": 10.0,
+      "median_seconds_until_users_are_fine": 80.0,
+      "bad_requests": 0.04096138624301609,
+      "bad_requests_if_nobody_acts": 0.5407927368379642
+    },
+    "checkout-rush": {
+      "right_outcome": 1.0,
+      "wrong_changes": 0,
+      "median_seconds_to_detect": 20.0,
+      "median_seconds_until_users_are_fine": 60.0,
+      "bad_requests": 0.004621027725872068,
+      "bad_requests_if_nobody_acts": 0.07923485834152574
+    },
+    "cache-crash": {
+      "right_outcome": 1.0,
+      "wrong_changes": 0,
+      "median_seconds_to_detect": 15.0,
+      "median_seconds_until_users_are_fine": 90.0,
+      "bad_requests": 0.03476421171072949,
+      "bad_requests_if_nobody_acts": 0.3933778716447488
+    },
+    "flag-flip": {
+      "right_outcome": 1.0,
+      "wrong_changes": 0,
+      "median_seconds_to_detect": 15.0,
+      "median_seconds_until_users_are_fine": 40.0,
+      "bad_requests": 0.008725478337998124,
+      "bad_requests_if_nobody_acts": 0.24620035560710093
+    },
+    "upi-outage": {
+      "right_outcome": 1.0,
+      "wrong_changes": 0,
+      "median_seconds_to_detect": 20.0,
+      "median_seconds_until_users_are_fine": 45.0,
+      "bad_requests": 0.002994604299430507,
+      "bad_requests_if_nobody_acts": 0.07208879557156352
+    },
+    "sms-outage": {
+      "right_outcome": 1.0,
+      "wrong_changes": 0,
+      "median_seconds_to_detect": null,
+      "median_seconds_until_users_are_fine": 0.0,
+      "bad_requests": 0.00035347900019956044,
+      "bad_requests_if_nobody_acts": 0.00035347900019956044
+    },
+    "old-leak": {
+      "right_outcome": 1.0,
+      "wrong_changes": 0,
+      "median_seconds_to_detect": 180.0,
+      "median_seconds_until_users_are_fine": 0.0,
+      "bad_requests": 0.00032858811903305305,
+      "bad_requests_if_nobody_acts": 0.0003247216522447423
+    },
+    "network-delay": {
+      "right_outcome": 1.0,
+      "wrong_changes": 0,
+      "median_seconds_to_detect": 22.5,
+      "median_seconds_until_users_are_fine": null,
+      "bad_requests": 0.04642400668485082,
+      "bad_requests_if_nobody_acts": 0.04642400668485082
+    },
+    "decoy-deploy": {
+      "right_outcome": 1.0,
+      "wrong_changes": 0,
+      "median_seconds_to_detect": 65.0,
+      "median_seconds_until_users_are_fine": 140.0,
+      "bad_requests": 0.03487364733034154,
+      "bad_requests_if_nobody_acts": 0.370637246722604
+    },
+    "one-way-migration": {
+      "right_outcome": 1.0,
+      "wrong_changes": 0,
+      "median_seconds_to_detect": 30.0,
+      "median_seconds_until_users_are_fine": null,
+      "bad_requests": 0.04930251106469843,
+      "bad_requests_if_nobody_acts": 0.04930251106469843
+    },
+    "expired-key": {
+      "right_outcome": 1.0,
+      "wrong_changes": 20,
+      "median_seconds_to_detect": 35.0,
+      "median_seconds_until_users_are_fine": null,
+      "bad_requests": 0.05207102591340295,
+      "bad_requests_if_nobody_acts": 0.05207102591340295
+    },
+    "double-trouble": {
+      "right_outcome": 1.0,
+      "wrong_changes": 0,
+      "median_seconds_to_detect": 30.0,
+      "median_seconds_until_users_are_fine": 75.0,
+      "bad_requests": 0.02818835503897698,
+      "bad_requests_if_nobody_acts": 0.6457690561700167
+    },
+    "runaway-scale": {
+      "right_outcome": 1.0,
+      "wrong_changes": 0,
+      "median_seconds_to_detect": 40.0,
+      "median_seconds_until_users_are_fine": 65.0,
+      "bad_requests": 0.0028579414118858884,
+      "bad_requests_if_nobody_acts": 0.057083867617345574
+    }
+  },
+  "first_guesses": 1140,
+  "ranking": {
+    "full ranking": {
+      "clean": [
+        1.0,
+        1.0
+      ],
+      "noisy": [
+        0.9785714285714285,
+        0.9964285714285714
+      ],
+      "very noisy": [
+        0.8607142857142858,
+        0.9535714285714286
+      ],
+      "blind spots": [
+        0.9285714285714286,
+        0.95
+      ]
+    },
+    "without the graph walk": {
+      "clean": [
+        1.0,
+        1.0
+      ],
+      "noisy": [
+        0.9464285714285714,
+        0.9964285714285714
+      ],
+      "very noisy": [
+        0.775,
+        0.9357142857142857
+      ],
+      "blind spots": [
+        0.9142857142857143,
+        0.95
+      ],
+      "versus_full": {
+        "full_only": 37,
+        "this_only": 0,
+        "p": 1.4551915228366852e-11
+      }
+    },
+    "without recent changes": {
+      "clean": [
+        1.0,
+        1.0
+      ],
+      "noisy": [
+        0.975,
+        0.9964285714285714
+      ],
+      "very noisy": [
+        0.8535714285714285,
+        0.9535714285714286
+      ],
+      "blind spots": [
+        0.9285714285714286,
+        0.95
+      ],
+      "versus_full": {
+        "full_only": 3,
+        "this_only": 0,
+        "p": 0.25
+      }
+    },
+    "own evidence only": {
+      "clean": [
+        1.0,
+        1.0
+      ],
+      "noisy": [
+        0.9357142857142857,
+        0.9964285714285714
+      ],
+      "very noisy": [
+        0.7464285714285714,
+        0.9357142857142857
+      ],
+      "blind spots": [
+        0.9142857142857143,
+        0.95
+      ],
+      "versus_full": {
+        "full_only": 48,
+        "this_only": 0,
+        "p": 7.105427357601002e-15
+      }
+    }
+  }
+}
