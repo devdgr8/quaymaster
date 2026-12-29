@@ -1,0 +1,93 @@
+# A second lock, turned by the API server and not by Quaymaster. RBAC can say "may patch Deployments",
+# but not "only those whose owners opted in". This does, and it holds even if Quaymaster is taken over.
+{{- $me := printf "system:serviceaccount:%s:%s" .Release.Namespace .Release.Name }}
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: {{ .Release.Name }}-stays-in-its-lane
+  labels: {{- include "q.labels" . | nindent 4 }}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - {apiGroups: [apps], apiVersions: [v1], resources: [deployments, statefulsets], operations: [CREATE, UPDATE]}
+      - {apiGroups: [""], apiVersions: [v1], resources: [configmaps], operations: [CREATE, UPDATE]}
+  matchConditions:
+    - name: is-quaymaster
+      expression: request.userInfo.username == {{ $me | quote }}
+  variables:
+    - name: before
+      expression: "oldObject.metadata.?annotations.orValue({})"
+    - name: after
+      expression: "object.metadata.?annotations.orValue({})"
+    - name: labels
+      expression: "oldObject.metadata.?labels.orValue({})"
+    - name: isFlags
+      expression: request.resource.resource == "configmaps"
+    # What runs now, and what would run. Only looked at for workloads.
+    - name: was
+      expression: oldObject.spec.template.spec
+    - name: will
+      expression: object.spec.template.spec
+    - name: oldContainers
+      expression: "variables.was.containers + variables.was.?initContainers.orValue([])"
+    - name: newContainers
+      expression: "variables.will.containers + variables.will.?initContainers.orValue([])"
+    - name: oldSecrets   # by container: the Secrets it gets through its environment
+      expression: >-
+        variables.oldContainers.map(c,
+          c.?env.orValue([]).filter(e, has(e.valueFrom) && has(e.valueFrom.secretKeyRef)).map(e, e.valueFrom.secretKeyRef.name)
+          + c.?envFrom.orValue([]).filter(e, has(e.secretRef)).map(e, e.secretRef.name))
+  validations:
+    - expression: request.operation == "UPDATE"
+      message: Quaymaster changes what exists and creates nothing.
+    - expression: >-
+        variables.isFlags ? "quaymaster.dev/flags-for" in variables.labels
+        : variables.labels[?"quaymaster.dev/managed"].orValue("") == "true"
+      message: The owners of this object have not put it into Quaymaster's care.
+    - expression: "object.metadata.?labels.orValue({}) == variables.labels"
+      message: Quaymaster may not change labels, least of all the one that puts an object into its care.
+    - expression: >-
+        variables.before.all(k, k == "quaymaster.dev/last-action"
+          || (k in variables.after && variables.after[k] == variables.before[k]))
+        && variables.after.all(k, k == "quaymaster.dev/last-action" || k in variables.before)
+      message: What the owners allow is written in annotations, and only they may change them.
+    # A rollback writes an old pod template, so templates have to be writable. Usually that also means: may
+    # run any image, become root and mount every Secret of the namespace. Here it does not.
+    - expression: >-
+        variables.isFlags || (object.spec.selector == oldObject.spec.selector
+          && variables.will.?serviceAccountName == variables.was.?serviceAccountName
+          && variables.will.?hostNetwork.orValue(false) == variables.was.?hostNetwork.orValue(false)
+          && variables.will.?hostPID.orValue(false) == variables.was.?hostPID.orValue(false)
+          && variables.will.?hostIPC.orValue(false) == variables.was.?hostIPC.orValue(false)
+          && variables.will.?securityContext.orValue({}) == variables.was.?securityContext.orValue({})
+          && variables.newContainers.all(c, variables.oldContainers.exists(o,
+               c.?securityContext.orValue({}) == o.?securityContext.orValue({}))))
+      message: A release may change the code that runs, not the rights it runs with.
+    - expression: >-
+        variables.isFlags || variables.newContainers.all(c, variables.oldContainers.exists(o,
+          c.image.find("^([^/@]+/)*[^:@/]+") == o.image.find("^([^/@]+/)*[^:@/]+")))
+      message: Another version of the same image is a release. Another image is not.
+    - expression: >-
+        variables.isFlags || (
+          variables.will.?volumes.orValue([]).all(v, has(v.emptyDir) || has(v.configMap) || has(v.downwardAPI)
+            || v in variables.was.?volumes.orValue([]))
+          && variables.newContainers.all(c,
+            c.?env.orValue([]).all(e, !has(e.valueFrom) || !has(e.valueFrom.secretKeyRef)
+              || variables.oldSecrets.exists(names, e.valueFrom.secretKeyRef.name in names))
+            && c.?envFrom.orValue([]).all(e, !has(e.secretRef)
+              || variables.oldSecrets.exists(names, e.secretRef.name in names))))
+      message: A service may not be given a Secret or a disk that it does not have already.
+    - expression: >-
+        !variables.isFlags || object.data.all(k, k in oldObject.data
+          && (object.data[k] == oldObject.data[k] || object.data[k] in ["true", "false"]))
+      message: Flags are switched on or off. They are not made up.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: {{ .Release.Name }}-stays-in-its-lane
+  labels: {{- include "q.labels" . | nindent 4 }}
+spec:
+  policyName: {{ .Release.Name }}-stays-in-its-lane
+  validationActions: [Deny, Audit]

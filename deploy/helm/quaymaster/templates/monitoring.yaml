@@ -1,0 +1,48 @@
+{{- if .Values.monitoring.serviceMonitor }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "q.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels: {{- include "q.pods" . | nindent 6 }}
+  endpoints: [{port: http, interval: 15s}]
+---
+{{- end }}
+{{- if .Values.monitoring.alerts }}
+# Who watches the watchman? Each of these means that Quaymaster cannot do its job right now.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "q.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: quaymaster
+      rules:
+        - alert: QuaymasterDown
+          expr: absent(quaymaster_leader == 1)
+          for: 2m
+          labels: {severity: page}
+          annotations: {summary: "No Quaymaster holds the lease, so nothing will be cleared"}
+        - alert: QuaymasterBlind
+          expr: quaymaster_blind == 1 or quaymaster_source_up == 0
+          for: 3m
+          labels: {severity: page}
+          annotations: {summary: "Quaymaster cannot see production ({{ "{{ $labels.source }}" }})"}
+        - alert: QuaymasterFailing
+          expr: rate(quaymaster_errors_total[5m]) > 0
+          for: 5m
+          labels: {severity: page}
+          annotations: {summary: "Quaymaster fails to handle telemetry"}
+        - alert: QuaymasterActionFailed
+          expr: delta(quaymaster_actions{state="failed"}[10m]) > 0
+          labels: {severity: page}
+          annotations: {summary: "An action could neither be finished nor undone; look at the bridge"}
+        - alert: QuaymasterWaiting
+          expr: quaymaster_actions{state="held"} > 0
+          for: 5m
+          labels: {severity: ticket}
+          annotations: {summary: "Somebody has to approve or deny a proposal"}
+{{- end }}

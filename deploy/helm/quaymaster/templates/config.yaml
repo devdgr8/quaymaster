@@ -1,0 +1,12 @@
+{{- $kubernetes := merge (dict "namespace" .Values.watch) (.Values.settings.kubernetes | default dict) }}
+{{- $settings := merge (dict "kubernetes" $kubernetes "data" "/data" "tokens" "/secret/tokens.yaml" "runbooks" "/app/runbooks") .Values.settings }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "q.labels" . | nindent 4 }}
+data:
+  quaymaster.yaml: |
+    {{- toYaml $settings | nindent 4 }}
+  policy.yaml: |
+    {{- toYaml .Values.policy | nindent 4 }}

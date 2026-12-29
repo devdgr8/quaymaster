@@ -1,0 +1,74 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "q.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "q.pods" . | nindent 4 }}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+# One replica on purpose. The state is one SQLite file and one log on one disk, and a second writer
+# would not make it safer. If the node dies, the lease keeps a replacement from acting too early.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "q.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  serviceName: {{ .Release.Name }}
+  selector:
+    matchLabels: {{- include "q.pods" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "q.labels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/config.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ .Release.Name }}
+      terminationGracePeriodSeconds: 20
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: quaymaster
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: POD_NAMESPACE
+              valueFrom: {fieldRef: {fieldPath: metadata.namespace}}
+            {{- range $name, $key := dict "QUAYMASTER_WEBHOOK" "webhook" "QUAYMASTER_PROMETHEUS_TOKEN" "prometheus-token" "ANTHROPIC_API_KEY" "anthropic-api-key" }}
+            - name: {{ $name }}
+              valueFrom: {secretKeyRef: {name: {{ $.Values.secret }}, key: {{ $key }}, optional: true}}
+            {{- end }}
+          ports: [{name: http, containerPort: 8080}]
+          startupProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 2, failureThreshold: 60}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, timeoutSeconds: 5}
+          # Not /readyz: that one reports trouble, and then the bridge has to stay reachable.
+          readinessProbe: {httpGet: {path: /healthz, port: http}, timeoutSeconds: 5}
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: config, mountPath: /etc/quaymaster, readOnly: true}
+            - {name: secret, mountPath: /secret, readOnly: true}
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: config, configMap: {name: {{ .Release.Name }}}}
+        - name: secret
+          secret: {secretName: {{ .Values.secret }}, items: [{key: tokens.yaml, path: tokens.yaml}], defaultMode: 0440}
+        - {name: tmp, emptyDir: {sizeLimit: 64Mi}}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.storage.className }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources: {requests: {storage: {{ .Values.storage.size }}}}
