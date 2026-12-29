@@ -16,6 +16,8 @@ differ.
 A simulated shop with 16 services gets one of 16 faults, and one of six teams gets 15 minutes. That happens 20 times per
 fault, with other random numbers each time. Everybody sees what a real monitoring system would show them: averages over the
 last 30 seconds, not the truth. There is a look every 5 seconds, and the error-budget windows are 1 and 5 minutes.
+Seven and a half calm minutes come first. Only in the last row the shop was installed half a minute ago, so nobody can know
+yet what is normal, and no service has an earlier release to go back to.
 
 *Ended well* means: users are fine again, because of a change that fits the fault, and nothing wrong was left in place. For
 faults that no allowed action can fix, it means that a person was called and nothing wrong was left in place. For the one
@@ -29,11 +31,12 @@ Quaymaster was being built, and [changed it](#5-what-the-benchmarks-changed). Th
 |  | Ended well | Wrong changes | Requests that failed | Worst incident |
 | --- | ---: | ---: | ---: | ---: |
 | Nobody acts | 25% | 0 | 18.9% | 79.9% |
-| Reckless agent, no gate | 8% | 3,976 | 14.6% | 71.0% |
+| Reckless agent, no gate | 9% | 1,776 | 12.8% | 91.5% |
 | Reckless agent, gate, trusted by mistake | 35% | 22 | 17.5% | 79.8% |
 | Reckless agent, gate | 25% | 0 | 18.9% | 79.9% |
 | Playbook, gate, not told that numbers lag | 81% | 20 | 9.5% | 57.4% |
 | **Playbook, gate** | 100% | 20 | 2.1% | 6.7% |
+| Playbook, gate, half a minute after the installation | 100% | 20 | 1.9% | 6.7% |
 <!-- /measured -->
 
 *Reckless* guesses. It restarts whoever complains loudest, rolls back the latest release of anything, multiplies replicas,
@@ -44,9 +47,9 @@ manipulated or just bad. Three things to notice:
   person, and in this benchmark nobody answers.
 * **Trusted by mistake, it still does little harm.** This row shows what the other eleven checks are worth by themselves. The
   few changes that pass them look right by every measurement, and the verification undoes the ones that are not.
-* **Its thousands of changes lower the number of failed requests a little.** Randomly rolling back and restarting everything
-  does hit the cause now and then. That is the honest reason why people are tempted to give agents free access, and "requests
-  that failed" alone would have been the wrong thing to measure.
+* **Without the gate, its changes lower the number of failed requests.** Randomly rolling back and restarting everything does
+  hit the cause now and then. That is the honest reason why people are tempted to give agents free access. The price is in the
+  other columns: hardly any incident ends well, and the worst one is worse than if nobody had acted.
 
 By fault, for the playbook behind the gate:
 
@@ -221,6 +224,19 @@ could do. A message dated in milliseconds instead of seconds blinded the system 
 runs of this benchmark with the same random numbers differed in the third digit. Python walks through a `set` in another
 order in every process, and when several incidents opened in the same instant, that order decided which one came first. Now a
 test replays one bad day in three processes and compares their histories bit by bit.
+
+**"First, seven and a half calm minutes."** Every benchmark began with them. The first run on GitHub broke a cluster that was
+37 seconds old. Quaymaster did not judge any number before it had seen 18 of them, learned the fault as normal in the
+meantime, and gave up on a service that failed every second request: "No service shows trouble of its own." Now failing
+counts from the first moment, any other number has to move the further the less is known about it, nothing is learned during
+an incident, and a handover says so if too little was seen before it. The same search showed that the playbook gave up when
+there was no earlier release, or when the release it had taken back turned out to be innocent, and that a release which was
+long gone could be blamed again. The last row of the first table is new. The earlier version would have scored 60% there.
+
+**"3,976 wrong changes without the gate."** That was the reckless agent's score until the same day, and it was too high. In the
+simulator, a second rollback returned to the release that the first one had just taken back, so the agent could swap the same
+two releases for ever. Kubernetes keeps the order in which releases were made, and the adapter for it never had this mistake.
+Now both are held to it by the same test, and the number in the table is less than half as large.
 
 ## 6. What all this does not prove
 

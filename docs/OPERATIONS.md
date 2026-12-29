@@ -206,7 +206,8 @@ like a way to keep self-heal and is not: removing an environment variable leaves
 would still put it back.
 
 **History.** A rollback goes to the newest earlier release whose *content* differs. Restarts, which leave ReplicaSets
-with the same content, are skipped. Keep `revisionHistoryLimit` at 3 or more.
+with the same content, are skipped. Keep `revisionHistoryLimit` at 3 or more. Once Quaymaster has rolled a service back,
+going back even further waits for a person, until something new is released.
 
 ## 7. Connect an agent
 
@@ -247,7 +248,7 @@ Everything is on one volume:
 | Path | What | If it is lost |
 |---|---|---|
 | `/data/state.db` | Incidents, actions and the audit log (SQLite) | History and earned trust are gone. Unfinished changes stay as they are, marked on their objects |
-| `/data/telemetry/` | The last 512 MB of measurements | It takes 15 minutes to learn again what is normal |
+| `/data/telemetry/` | The last 512 MB of measurements | What is normal is learned again: a first idea takes 2 minutes, the full picture 15 |
 
 Back up `state.db`; everything else can be learned again:
 

@@ -197,7 +197,9 @@ Three different questions, three different mechanisms:
   ([`telemetry.py`](../src/quaymaster/telemetry.py)).
   Medians, because one outlier must neither raise nor hide an alarm. The newest samples stay out of the
   baseline, and services in an open incident do not update theirs, so a fault cannot teach the detector that
-  it is normal.
+  it is normal. In the first minutes little is known yet. Failing requests count all the same, because nobody
+  has to watch a service to know that it should not fail; any other number has to move the further, the less
+  has been seen of it.
 * **What is about to run out?** A straight line through the last few minutes of memory. If it is steady, and
   hits the limit within 15 minutes, that is an incident before anybody is hurt.
 

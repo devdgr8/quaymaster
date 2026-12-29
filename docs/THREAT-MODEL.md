@@ -51,7 +51,7 @@ It has a token with the role `agent`, or it is the built-in Claude agent after r
 | Fool people through the chat notification | Link markup and mass mentions are taken out | `test_an_agent_cannot_dress_up_a_link…` |
 | Run code in an operator's browser | The bridge inserts everything as text, and its Content-Security-Policy allows only its own scripts | `test_words_from_outside_cannot_become_code_in_the_browser` |
 
-In the chaos benchmark, an agent that proposes random changes makes thousands of wrong ones without the gate and **none**
+In the chaos benchmark, an agent that proposes random changes makes over a thousand wrong ones without the gate and **none**
 with it. If someone lists that agent as trusted by mistake, a few get through that look right by every measurement, and
 the verification undoes them ([numbers](BENCHMARKS.md)).
 
